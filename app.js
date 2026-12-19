@@ -594,11 +594,29 @@
     return `<iframe src="${url}" title="TradingView ${esc(symbol)} 차트" loading="lazy" allowfullscreen></iframe>`;
   }
 
+  function externalLinksHTML(c) {
+    const t = String(c.ticker || '').trim().toUpperCase();
+    const links = [];
+    const code = t.replace(/\..*$/, '');
+    if (c.market === 'domestic' || /^\d{6}$/.test(code)) {
+      links.push(`<a class="btn ghost sm" href="https://finance.naver.com/item/main.naver?code=${encodeURIComponent(code)}" target="_blank" rel="noopener">네이버금융에서 차트 보기</a>`);
+    }
+    links.push(`<a class="btn ghost sm" href="https://finance.yahoo.com/quote/${encodeURIComponent(c.ticker)}/" target="_blank" rel="noopener">Yahoo Finance에서 보기</a>`);
+    links.push(`<a class="btn ghost sm" href="https://www.tradingview.com/symbols/${encodeURIComponent(tvSymbol(c).replace(':', '-'))}/" target="_blank" rel="noopener">TradingView에서 보기</a>`);
+    return links.join(' ');
+  }
+
   function renderDetailCustom(c) {
     if (!c) { closeDetail(); return; }
     destroyCharts(state.detailCharts);
     const dv = $('#detailView');
     const sym = tvSymbol(c);
+    const isUs = ['NYSE', 'NASDAQ'].includes(c.exchange);
+    const chartPanel = isUs
+      ? `<div class="tv-wrap">${tvIframe(sym)}</div>
+         <p class="table-caption">TradingView 위젯이 차단된 환경이면 차트가 보이지 않을 수 있습니다.</p>`
+      : `<div class="custom-note" style="background:#eff6ff;border-color:#bfdbfe;color:#1e40af;margin-bottom:10px">한국·홍콩 등 일부 거래소 종목은 TradingView 무료 위젯에서 차트가 제공되지 않습니다. 아래 링크에서 바로 확인할 수 있고, <code>data/tickers.json</code>에 등록하면 이 대시보드의 3년 일봉·재무지표로 표시됩니다.</div>
+         <div class="link-row">${externalLinksHTML(c)}</div>`;
     const example = {
       id: c.ticker, name: c.name, ticker: c.ticker, yahoo: c.ticker,
       market: c.market, exchange: c.exchange, currency: c.currency,
@@ -618,15 +636,14 @@
 
       <div class="custom-note">
         <b>사용자 추가 종목</b>입니다. 목록·카테고리는 이 브라우저(<code>localStorage</code>)에만 저장되었습니다.
-        아래 차트는 TradingView 무료 위젯으로 바로 표시됩니다.
+        ${isUs ? '아래 차트는 TradingView 무료 위젯으로 바로 표시됩니다.' : '차트는 아래 외부 링크에서 바로 확인할 수 있습니다.'}
         <b>현재가·3년 일봉·5개년 재무지표</b>를 이 대시보드에 표시하려면 저장소의 <code>data/tickers.json</code>에 종목을 추가하고
         GitHub Actions의 <b>Update data</b> 워크플로를 실행하세요(또는 다음 정기 갱신을 기다리세요).
       </div>
 
       <section class="panel">
-        <div class="panel-head"><h3>차트</h3><span class="sub">TradingView 일봉 · 심볼 ${esc(sym)}</span></div>
-        <div class="tv-wrap">${tvIframe(sym)}</div>
-        <p class="table-caption">TradingView 위젯이 차단된 환경이면 차트가 보이지 않을 수 있습니다.</p>
+        <div class="panel-head"><h3>차트</h3><span class="sub">${isUs ? 'TradingView 일봉 · 심볼 ' + esc(sym) : '외부 차트 링크 · 심볼 ' + esc(sym)}</span></div>
+        ${chartPanel}
       </section>
 
       <section class="panel">
@@ -634,6 +651,7 @@
         <p class="small muted">저장소 <code>data/tickers.json</code>의 <code>tickers</code> 배열에 아래 항목을 추가한 뒤, GitHub Actions → <b>Update data</b> → <b>Run workflow</b>를 실행하면 이 종목의 현재가·일봉·재무지표가 자동으로 채워집니다.</p>
         <pre class="code-block">${esc(JSON.stringify(example, null, 2))}</pre>
         <p class="small muted" style="margin-top:8px">또는 종목을 <a href="https://github.com/mydong135-hub/stock-dashboard" target="_blank" rel="noopener">GitHub 저장소</a>에 이슈로 요청해도 됩니다.</p>
+        ${isUs ? '' : `<div class="link-row" style="margin-top:10px">${externalLinksHTML(c)}</div>`}
       </section>
     `;
     $('#btnBack').onclick = closeDetail;
