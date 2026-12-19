@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="관심 주식과 환율·유가·M2·REER를 한눈에 보는 개인용 주식·환율 대시보드">
+  <title>주식·환율 대시보드</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📊</text></svg>">
+  <link rel="stylesheet" href="style.css">
+  <script src="vendor/lightweight-charts.standalone.production.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="logo" aria-hidden="true">📊</span>
+        <div>
+          <h1>주식·환율 대시보드</h1>
+          <p id="updatedAt" class="muted small">데이터 불러오는 중…</p>
+        </div>
+      </div>
+      <nav class="tabs" role="tablist" aria-label="대시보드 구역">
+        <button class="tab active" role="tab" aria-selected="true" data-tab="stocks" id="tabStocks">관심주식</button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="macro" id="tabMacro">통화·정책</button>
+      </nav>
+      <div class="top-actions">
+        <button id="btnAdd" class="btn primary">＋ 종목 추가</button>
+        <button id="btnBackup" class="btn ghost">백업/복원</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- 관심주식 -->
+    <section id="viewStocks" class="view active" aria-labelledby="tabStocks">
+      <div id="stockListView">
+        <div class="view-head">
+          <div>
+            <h2>관심 주식</h2>
+            <p class="muted small">종목을 누르면 3년 일봉 차트와 5개년 재무지표(연간/분기)를 볼 수 있습니다. 카테고리별 <b>＋ 추가</b>로 종목을 넣고 뺄 수 있으며, 추가한 종목은 이 브라우저(localStorage)에 저장됩니다.</p>
+          </div>
+        </div>
+        <div id="stockGroups"></div>
+      </div>
+
+      <div id="detailView" class="hidden" aria-live="polite"></div>
+    </section>
+
+    <!-- 통화·정책 -->
+    <section id="viewMacro" class="view" aria-labelledby="tabMacro">
+      <div class="view-head">
+        <div>
+          <h2>통화·정책</h2>
+          <p class="muted small">환율·유가(최근 5년 일별)와 통화량(M2)·실질실효환율(REER, 최근 5년 월별)입니다.</p>
+        </div>
+      </div>
+      <div id="macroContent"></div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p><b>출처</b> · 시세·차트·환율·유가: Yahoo Finance · 5개년 재무·밸류에이션: StockAnalysis · 한국 종목 최신 재무: 네이버금융 · 미국 M2: Federal Reserve H.6 · 한국 M2: IMF IFS(한국은행 원자료) · REER: BIS</p>
+    <p>공개 데이터를 자동 수집한 참고용 자료입니다. 일부 값은 지연·누락될 수 있으며 투자 판단의 책임은 투자자에게 있습니다.</p>
+  </footer>
+
+  <!-- 종목 추가 모달 -->
+  <div id="addModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="addModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="addModalTitle">종목 추가</h3>
+        <button class="icon-btn" data-close="addModal" aria-label="닫기">✕</button>
+      </div>
+      <form id="addForm" autocomplete="off">
+        <label class="field">
+          <span>시장</span>
+          <div class="radio-row">
+            <label><input type="radio" name="market" value="domestic" checked> 국내주식</label>
+            <label><input type="radio" name="market" value="overseas"> 해외주식</label>
+          </div>
+        </label>
+        <label class="field">
+          <span>카테고리</span>
+          <select id="addCategory" name="category" required></select>
+        </label>
+        <label class="field">
+          <span>종목명</span>
+          <input id="addName" name="name" type="text" placeholder="예: 삼성전자" maxlength="40" required>
+        </label>
+        <label class="field">
+          <span>티커</span>
+          <input id="addTicker" name="ticker" type="text" placeholder="예: 005930.KS / AAPL / 0700.HK" maxlength="20" required>
+          <small class="muted">국내: 6자리+.KS(코스피)/.KQ(코스닥) · 미국: AAPL · 홍콩: 0700.HK</small>
+        </label>
+        <div class="field-row">
+          <label class="field">
+            <span>거래소</span>
+            <select id="addExchange" name="exchange">
+              <option value="KOSPI">KOSPI</option>
+              <option value="KOSDAQ">KOSDAQ</option>
+              <option value="NYSE">NYSE</option>
+              <option value="NASDAQ">NASDAQ</option>
+              <option value="HKEX">HKEX</option>
+              <option value="기타">기타</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>통화</span>
+            <select id="addCurrency" name="currency">
+              <option value="KRW">KRW (원)</option>
+              <option value="USD">USD (달러)</option>
+              <option value="HKD">HKD (홍콩달러)</option>
+              <option value="JPY">JPY (엔)</option>
+              <option value="CNY">CNY (위안)</option>
+              <option value="EUR">EUR (유로)</option>
+            </select>
+          </label>
+        </div>
+        <p class="hint" id="addHint">추가한 종목은 이 브라우저에만 저장되며, 상세 화면에서 TradingView 차트를 바로 볼 수 있습니다. 현재가·5개년 재무 데이터는 저장소의 <code>data/tickers.json</code>에 추가하고 데이터 수집을 실행하면 표시됩니다.</p>
+        <div class="modal-actions">
+          <button type="button" class="btn ghost" data-close="addModal">취소</button>
+          <button type="submit" class="btn primary">추가하기</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 백업/복원 모달 -->
+  <div id="backupModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="backupModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="backupModalTitle">백업 / 복원</h3>
+        <button class="icon-btn" data-close="backupModal" aria-label="닫기">✕</button>
+      </div>
+      <p class="muted small">직접 추가한 종목 목록을 JSON 파일로 내보내거나 가져올 수 있습니다.</p>
+      <div class="backup-box">
+        <h4>내보내기</h4>
+        <p class="small muted" id="exportCount">사용자 추가 종목 0개</p>
+        <button id="btnExport" class="btn primary">JSON 내려받기</button>
+      </div>
+      <div class="backup-box">
+        <h4>가져오기</h4>
+        <p class="small muted">가져온 목록은 지금 목록에 합쳐집니다(같은 티커는 건너뜀).</p>
+        <input id="importFile" type="file" accept="application/json,.json">
+      </div>
+      <div class="backup-box danger-zone">
+        <h4>초기화</h4>
+        <p class="small muted">직접 추가한 종목을 모두 지우고 기본 7개 종목만 남깁니다.</p>
+        <button id="btnReset" class="btn danger">사용자 추가 종목 모두 삭제</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
