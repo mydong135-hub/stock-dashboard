@@ -172,7 +172,7 @@
     const hasPrice = price.last != null;
     const ci = chgInfo(price.change, price.pct);
     const chgText = hasPrice
-      ? `${ci.arrow} ${fmtSignedPrice(price.change, cur).replace(/^[+-]/, '')} (${price.pct != null ? (price.pct > 0 ? '+' : '') + price.pct.toFixed(2) + '%' : '-'})`
+      ? `${ci.arrow} ${fmtPrice(Math.abs(price.change), cur)} (${price.pct != null ? (price.pct > 0 ? '+' : '') + price.pct.toFixed(2) + '%' : '-'})`
       : (isCustom ? '시세 데이터 없음' : '-');
     const sparkColor = (price.pct != null && price.pct < 0) ? DOWN : UP;
     return `
@@ -283,8 +283,9 @@
     const p = doc.price || {};
     const ci = chgInfo(p.change, p.pct);
     const chgText = p.last != null
-      ? `${ci.arrow} ${fmtSignedPrice(p.change, cur)} (${p.pct != null ? (p.pct > 0 ? '+' : '') + p.pct.toFixed(2) + '%' : '-'})`
+      ? `${ci.arrow} ${fmtPrice(Math.abs(p.change), cur)} (${p.pct != null ? (p.pct > 0 ? '+' : '') + p.pct.toFixed(2) + '%' : '-'})`
       : '-';
+    const chgCls = ci.cls;
 
     dv.innerHTML = `
       <div class="detail-head">
@@ -368,9 +369,10 @@
     }
     candle.setData(candles);
     candle.priceScale().applyOptions({ scaleMargins: { top: 0.06, bottom: 0.24 } });
-    const vol = chart.addHistogramSeries({ priceFormat: { type: 'volume' }, priceScaleId: 'vol', lastValueVisible: false, priceLineVisible: false });
+    // 거래량은 메인 가격축과 분리된 오버레이 스케일(축에 숫자 안 보임)을 쓴다
+    const vol = chart.addHistogramSeries({ priceFormat: { type: 'volume' }, priceScaleId: '', lastValueVisible: false, priceLineVisible: false });
     vol.setData(volumes);
-    chart.priceScale('vol').applyOptions({ scaleMargins: { top: 0.78, bottom: 0 } });
+    vol.priceScale().applyOptions({ scaleMargins: { top: 0.78, bottom: 0 } });
     chart.timeScale().fitContent();
 
     const legend = $('#candleLegend');
@@ -488,6 +490,7 @@
     if (min === max) { const d = Math.abs(min) * 0.1 || 1; min -= d; max += d; }
     const span = max - min;
     let lo = min - span * 0.1, hi = max + span * 0.1;
+    if (min >= 0) lo = Math.max(0, lo);
     if (isBar) { lo = Math.min(0, lo); }
     const xAt = i => padL + (n <= 1 ? (W - padL - padR) / 2 : (i / (n - 1)) * (W - padL - padR));
     const yAt = v => padT + (1 - (v - lo) / (hi - lo)) * (H - padT - padB);
