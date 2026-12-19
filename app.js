@@ -841,7 +841,7 @@
   function deltaHTML(d, unit, digits) {
     if (d.change == null && d.pct == null) return `<span class="chg flat">-</span>`;
     const ci = chgInfo(d.change, d.pct);
-    const sign = d.change > 0 ? '+' : d.change < 0 ? '-' : '';
+    const sign = d.change > 0 ? '+' : '';
     const chg = d.change != null ? `${ci.arrow} ${sign}${fmtNum(Math.abs(d.change), digits)}${unit || ''}` : '';
     const pct = d.pct != null ? ` (${d.pct > 0 ? '+' : ''}${fmtNum(d.pct, 2)}%)` : '';
     return `<span class="chg ${ci.cls}">${chg}${pct}</span>`;
