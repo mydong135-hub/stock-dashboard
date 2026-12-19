@@ -368,11 +368,11 @@
       prevClose = c;
     }
     candle.setData(candles);
-    candle.priceScale().applyOptions({ scaleMargins: { top: 0.06, bottom: 0.24 } });
-    // 거래량은 메인 가격축과 분리된 오버레이 스케일(축에 숫자 안 보임)을 쓴다
+    candle.priceScale().applyOptions({ scaleMargins: { top: 0.08, bottom: 0.10 } });
+    // 거래량은 메인 가격축과 분리된 오버레이 스케일(축에 숫자 안 보임)을 쓰고 차트 하단에 겹쳐 그린다
     const vol = chart.addHistogramSeries({ priceFormat: { type: 'volume' }, priceScaleId: '', lastValueVisible: false, priceLineVisible: false });
     vol.setData(volumes);
-    vol.priceScale().applyOptions({ scaleMargins: { top: 0.78, bottom: 0 } });
+    vol.priceScale().applyOptions({ scaleMargins: { top: 0.82, bottom: 0 } });
     chart.timeScale().fitContent();
 
     const legend = $('#candleLegend');
