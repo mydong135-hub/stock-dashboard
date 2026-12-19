@@ -65,7 +65,11 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fo
 .tab:hover { color: var(--ink); }
 .tab.active { background: #fff; color: var(--ink); box-shadow: 0 1px 3px rgba(15, 23, 42, .12); }
 
-.top-actions { display: flex; gap: 8px; }
+.top-actions { display: flex; gap: 8px; align-items: center; }
+.btn .ric { display: inline-block; line-height: 1; font-size: 1.05em; }
+.btn .ric.spin { animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.btn[disabled] { opacity: .65; cursor: progress; }
 
 .btn {
   border: 1px solid var(--line-2); background: #fff; color: var(--ink);
@@ -288,7 +292,8 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; }
   .brand h1 { font-size: 17px; }
   .tabs { order: 3; width: 100%; margin-left: 0; }
   .tab { flex: 1; }
-  .top-actions { margin-left: auto; }
+  .top-actions { margin-left: auto; gap: 6px; }
+  .top-actions .btn { padding: 8px 10px; }
   main { padding: 16px 14px 32px; }
   .view-head h2 { font-size: 20px; }
   .big-price { font-size: 28px; }

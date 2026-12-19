@@ -96,10 +96,63 @@
     toast._timer = setTimeout(() => t.classList.remove('show'), 2400);
   }
 
-  async function fetchJSON(url) {
-    const res = await fetch(url, { cache: 'no-store' });
+  async function fetchJSON(url, bust) {
+    const u = bust ? `${url}${url.includes('?') ? '&' : '?'}t=${Date.now()}` : url;
+    const res = await fetch(u, { cache: 'no-store' });
     if (!res.ok) throw new Error(`${res.status} ${url}`);
     return res.json();
+  }
+
+  // ---------------------------------------------------------------- 수동 새로고침
+  let refreshing = false;
+  async function refreshData() {
+    if (refreshing) return;
+    refreshing = true;
+    const btn = $('#btnRefresh');
+    const orig = btn ? btn.innerHTML : '';
+    if (btn) {
+      btn.disabled = true;
+      btn.setAttribute('aria-busy', 'true');
+      btn.innerHTML = '<span class="ric spin" aria-hidden="true">↻</span> 불러오는 중…';
+    }
+    const stamp = () => {
+      const d = new Date();
+      const p = n => String(n).padStart(2, '0');
+      return `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+    };
+    try {
+      const [sd, mc] = await Promise.all([
+        fetchJSON('data/stocks.json', true),
+        fetchJSON('data/macro.json', true),
+      ]);
+      state.stocksDoc = sd;
+      state.macro = mc;
+      state.stockCache.clear();
+      if (state.detail && state.detail.type === 'default') {
+        const doc = await fetchJSON(`data/stocks/${encodeURIComponent(state.detail.id)}.json`, true);
+        state.stockCache.set(state.detail.id, doc);
+        state.detailDoc = doc;
+      }
+      renderUpdatedAt();
+      if (state.activeTab === 'macro') {
+        renderMacro();
+      } else if (state.detail) {
+        if (state.detail.type === 'default' && state.detailDoc) renderDetailDefault(state.detailDoc);
+        else if (state.detail.type === 'custom') renderDetailCustom(findStock('custom', state.detail.id));
+      } else {
+        renderStockGroups();
+      }
+      toast(`최신 데이터로 새로고침했습니다 (${stamp()})`);
+    } catch (e) {
+      toast('새로고침 실패: ' + (e.message || e));
+    } finally {
+      refreshing = false;
+      if (btn) {
+        btn.disabled = false;
+        btn.removeAttribute('aria-busy');
+        btn.innerHTML = orig;
+      }
+    }
   }
 
   // ---------------------------------------------------------------- localStorage
@@ -941,6 +994,7 @@
     });
     $('#detailView').addEventListener('keydown', ev => { if (ev.key === 'Escape' && state.detail) closeDetail(); });
 
+    $('#btnRefresh').onclick = refreshData;
     $('#btnAdd').onclick = () => openAddModal();
     $('#btnBackup').onclick = openBackupModal;
 
